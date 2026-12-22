@@ -1,0 +1,37 @@
+name: Package ShapeLab for Fusion
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Create release tag metadata
+        id: release
+        run: python3 scripts/release_metadata.py
+      - name: Build Fusion ZIP
+        run: python3 scripts/package_addin.py
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          ZIP_PATH: dist/ShapeLab_v${{ steps.release.outputs.version }}.zip
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$ZIP_PATH" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$ZIP_PATH" \
+              --target "$GITHUB_SHA" \
+              --title "ShapeLab $RELEASE_TAG" \
+              --notes "Automated Fusion add-in package built from main commit ${GITHUB_SHA}." \
+              --prerelease
+          fi

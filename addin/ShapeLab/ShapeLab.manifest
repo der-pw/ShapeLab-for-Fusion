@@ -1,0 +1,11 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "addin",
+  "id": "2f65a93d-7a95-4d4a-9ccf-f0522df8bd02",
+  "author": "ShapeLab",
+  "description": {"": "Parametric 2D contour generator with live preview", "1031": "Parametrischer 2D-Konturgenerator mit Live-Vorschau"},
+  "version": "0.1.0",
+  "runOnStartup": false,
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}
