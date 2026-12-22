@@ -25,21 +25,21 @@ def is_newer(local_version, local_commit, remote_version, remote_commit):
     return bool(local_commit and remote_commit and local_commit!=remote_commit)
 
 def fetch_latest(timeout=5):
-    """Return {version, commit, tag, url} of the newest release, or None."""
-    try:
-        request=urllib.request.Request(API_URL,headers={'User-Agent':'ShapeLab-UpdateCheck','Accept':'application/vnd.github+json'})
-        with urllib.request.urlopen(request,timeout=timeout) as response:
-            releases=json.loads(response.read().decode('utf-8'))
-        if not isinstance(releases,list):
-            return None
-        for release in releases:
-            if not isinstance(release,dict) or release.get('draft'):
-                continue
-            parsed=parse_tag(release.get('tag_name'))
-            url=str(release.get('html_url') or '')
-            if parsed and url.startswith(f'https://github.com/{REPO}/'):
-                version,commit=parsed
-                return {'version':version,'commit':commit,'tag':str(release['tag_name']),'url':url}
-    except Exception:
+    """Return {version, commit, tag, url} of the newest release, or None if there is none.
+
+    Transport/HTTP/JSON errors propagate so the caller can log the reason.
+    """
+    request=urllib.request.Request(API_URL,headers={'User-Agent':'ShapeLab-UpdateCheck','Accept':'application/vnd.github+json'})
+    with urllib.request.urlopen(request,timeout=timeout) as response:
+        releases=json.loads(response.read().decode('utf-8'))
+    if not isinstance(releases,list):
         return None
+    for release in releases:
+        if not isinstance(release,dict) or release.get('draft'):
+            continue
+        parsed=parse_tag(release.get('tag_name'))
+        url=str(release.get('html_url') or '')
+        if parsed and url.startswith(f'https://github.com/{REPO}/'):
+            version,commit=parsed
+            return {'version':version,'commit':commit,'tag':str(release['tag_name']),'url':url}
     return None

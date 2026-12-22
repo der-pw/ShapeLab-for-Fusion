@@ -170,10 +170,10 @@ class Session:
             self.initial=geo.Settings()
         if not isinstance(self.data.get('presets'),dict):
             self.data['presets']={}
-        if not isinstance(self.data.get('update_check'),dict):
-            self.data['update_check']={}
+        if not isinstance(self.data.get('update_check_v2'),dict):
+            self.data['update_check_v2']={}
         self.local_version,self.local_commit=_build_info()
-        cache=self.data['update_check']
+        cache=self.data['update_check_v2']
         self.update_result={k:str(cache[k]) for k in ('version','commit','tag','url') if cache.get(k)}
         self.update_ready=bool(self.update_result)
         self.update_fresh=False
@@ -215,11 +215,11 @@ class Session:
         i.addBoolValueInput('preview',_t('Live Preview'),True,'',True)
         i.addBoolValueInput('save_preset',_t('Save as Preset'),True,'',False)
         i.addStringValueInput('preset_name',_t('Preset Name'),'')
-        i.addTextBoxCommandInput('status','','',4,True)
-        i.addTextBoxCommandInput('version_info','',f'ShapeLab v{self.local_version}' if self.local_version else 'ShapeLab',1,True)
+        i.addTextBoxCommandInput('status','','',2,True)
+        version_text=f'ShapeLab v{self.local_version}' if self.local_version else 'ShapeLab'
+        i.addTextBoxCommandInput('version_info','',f'{version_text}<br><a href="{PROJECT_URL}">{PROJECT_URL}</a>',2,True)
         update_info=i.addTextBoxCommandInput('update_info','','',1,True)
         update_info.isVisible=False
-        i.addTextBoxCommandInput('project_link','',f'<a href="{PROJECT_URL}">{PROJECT_URL}</a>',1,True)
         self.previous_units=c.units
         self.visibility()
         self._apply_update_result()
@@ -300,8 +300,11 @@ class Session:
         # Background thread: network only, the result is applied on the UI thread.
         try:
             self.update_result=updates.fetch_latest() or {}
-        except Exception:
+            if not self.update_result:
+                _log('Update check failed or no release found.')
+        except Exception as e:
             self.update_result={}
+            _log(f'Update check failed: {e}')
         self.update_fresh=True
         self.update_ready=True
 
@@ -310,12 +313,13 @@ class Session:
             return
         self.update_applied=True
         try:
-            cache=dict(self.data.get('update_check') or {})
-            if self.update_fresh:
+            cache=dict(self.data.get('update_check_v2') or {})
+            if self.update_fresh and self.update_result:
+                # Only a successful check starts the 24h throttle; a failed
+                # attempt (offline, API error) is retried next time.
                 cache['last_check']=time.time()
-                if self.update_result:
-                    cache.update(self.update_result)
-                self.data['update_check']=cache
+                cache.update(self.update_result)
+                self.data['update_check_v2']=cache
                 try:
                     storage.save(self.data)
                 except Exception:
@@ -323,10 +327,12 @@ class Session:
             elif self.update_result:
                 cache.update(self.update_result)
             url=str(cache.get('url') or '')
-            if url and updates.is_newer(self.local_version,self.local_commit,str(cache.get('version') or ''),str(cache.get('commit') or '')):
-                label=_t('Update available: v{version} – open release page').format(version=cache['version'])
-                info=self.obj('update_info')
-                info.text=f'<a href="{url}">{label}</a>'
+            newer=bool(url and updates.is_newer(self.local_version,self.local_commit,str(cache.get('version') or ''),str(cache.get('commit') or '')))
+            if self.update_fresh:
+                _log(f'Update check: local v{self.local_version} ({self.local_commit or "?"}) vs remote v{cache.get("version") or "?"} ({cache.get("commit") or "?"}), newer={newer}')
+            info=self.obj('update_info')
+            if newer:
+                info.text=_t('Update available: v{version}').format(version=cache['version'])
                 info.isVisible=True
         except Exception:
             _report()
@@ -425,6 +431,7 @@ class Session:
 
     def validate(self,args):
         try:
+            self._apply_update_result()
             self.check()
             args.areInputsValid=True
         except Exception as e:
@@ -433,6 +440,7 @@ class Session:
 
     def refresh_preview(self,args=None):
         try:
+            self._apply_update_result()
             c=self.get()
             geo.validate(c)
             if c.family=='Squircle' and c.corner_style=='Circular Radius':

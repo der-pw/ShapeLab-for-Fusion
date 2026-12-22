@@ -9,12 +9,12 @@ def load():
     try:
         data=json.loads(PATH.read_text(encoding='utf-8'))
         if isinstance(data,dict):
-            update_check=data.get('update_check',{})
+            update_check=data.get('update_check_v2',{})
             return {'last': data.get('last',{}), 'presets':data.get('presets',{}),
-                    'update_check':update_check if isinstance(update_check,dict) else {}}
+                    'update_check_v2':update_check if isinstance(update_check,dict) else {}}
     except (OSError,ValueError,TypeError):
         pass
-    return {'last':{},'presets':{},'update_check':{}}
+    return {'last':{},'presets':{},'update_check_v2':{}}
 
 def save(data):
     PATH.parent.mkdir(parents=True,exist_ok=True)

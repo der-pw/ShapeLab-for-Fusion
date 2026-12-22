@@ -24,7 +24,7 @@ python scripts/package_addin.py path/to/output.zip
 
 ## GitHub Actions
 
-`.github/workflows/package.yml` runs for each push to `main` and can also be started manually. It publishes the versioned ZIP as a GitHub pre-release asset. Tags use the manifest version plus the short commit hash, for example `v0.1.0-main.a1b2c3d`, so every commit has a unique release even when the manifest version has not changed. Re-running a workflow for the same commit replaces that release's ZIP asset. The ZIP is not uploaded as an Actions artifact or committed to the repository.
+`.github/workflows/package.yml` runs for each push to `main` and can also be started manually. It publishes the versioned ZIP as a GitHub pre-release asset. Tags use the manifest version plus the short commit hash, for example `v0.1.0-main.a1b2c3d`, so every commit has a unique release even when the manifest version has not changed; the release title nevertheless shows only `ShapeLab v<version>`. Re-running a workflow for the same commit replaces that release's ZIP asset. The ZIP is not uploaded as an Actions artifact or committed to the repository.
 
 ## Adding Files
 

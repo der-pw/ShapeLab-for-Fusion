@@ -18,7 +18,7 @@ DE = {
     'Really delete preset "{name}"?': 'Vorlage "{name}" wirklich löschen?',
     'Deletion cancelled.': 'Löschen abgebrochen.',
     'Preset deleted: {name}': 'Vorlage gelöscht: {name}',
-    'Update available: v{version} – open release page': 'Update verfügbar: v{version} – Release-Seite öffnen',
+    'Update available: v{version}': 'Update verfügbar: v{version}',
     'Precision': 'Präzision', 'Sculpt': 'Skulptur',
     'Sketch Plane': 'Skizzenebene', 'Size Definition': 'Größenvorgabe',
     'Outer Size X': 'Außenmaß X', 'Outer Size Y': 'Außenmaß Y',
