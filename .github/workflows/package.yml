@@ -33,5 +33,5 @@ jobs:
               --target "$GITHUB_SHA" \
               --title "ShapeLab $RELEASE_TAG" \
               --notes "Automated Fusion add-in package built from main commit ${GITHUB_SHA}." \
-              --prerelease
+              
           fi
