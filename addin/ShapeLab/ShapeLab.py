@@ -139,6 +139,7 @@ class Session:
         self.inputs=cmd.commandInputs
         self.keep=[]
         self.busy=False
+        self.preview_sketch=None
         self.data=storage.load()
         try:
             self.initial=geo.Settings.from_dict(self.data['last'])
@@ -175,6 +176,8 @@ class Session:
         i.addBoolValueInput('preview',_t('Live Preview'),True,'',True)
         i.addBoolValueInput('save_preset',_t('Save as Preset'),True,'',False)
         i.addStringValueInput('preset_name',_t('Preset Name'),'')
+        _dropdown(i,'delete_preset','Delete Preset',['—']+sorted(k for k in self.data['presets'] if k!='—'),'—')
+        i.addBoolValueInput('delete_preset_now',_t('Delete Selected Preset'),True,'',False)
         i.addTextBoxCommandInput('status','','',4,True)
         self.previous_units=c.units
         self.visibility()
@@ -233,12 +236,25 @@ class Session:
             'sharpness':c.family=='Twisted Star','twist':c.family=='Twisted Star',
             'segments':c.mode=='Sculpt','quality':c.mode=='Precision' and not rr,
             'preset_name':self.obj('save_preset').value,
+            'delete_preset':bool(self.data['presets']),
+            'delete_preset_now':bool(self.data['presets']),
         }
         for k,v in visible.items(): self.obj(k).isVisible=v
         self.obj('rotation').isVisible=not rr
 
     def status(self,txt):
         self.obj('status').text=_t(txt)
+
+    def refresh_preset_lists(self):
+        names=sorted(k for k in self.data['presets'] if k!='—')
+        for key in ('preset','delete_preset'):
+            control=self.obj(key)
+            control.listItems.clear()
+            control.listItems.add('—',True,'')
+            for name in names:
+                control.listItems.add(name,False,'')
+        self.obj('delete_preset').isVisible=bool(names)
+        self.obj('delete_preset_now').isVisible=bool(names)
 
     def point_status(self,c):
         if c.family=='Squircle' and c.corner_style=='Circular Radius' and c.mode=='Precision':
@@ -257,6 +273,29 @@ class Session:
                     geo.validate(c)
                     self.apply(c)
                     self.obj('preset').listItems.item(0).isSelected=True
+            elif key=='save_preset':
+                self.obj('preset_name').isVisible=self.obj('save_preset').value
+                if self.obj('save_preset').value:
+                    base=self.get().family+'_'
+                    name=base
+                    index=2
+                    while name in self.data['presets']:
+                        name=f'{base}{index}'
+                        index+=1
+                    self.obj('preset_name').value=name
+                self.refresh_preview()
+            elif key=='preset_name':
+                pass
+            elif key=='preview':
+                self.refresh_preview()
+            elif key=='delete_preset_now':
+                name=self.obj('delete_preset').selectedItem.name
+                if self.obj('delete_preset_now').value and name in self.data['presets']:
+                    del self.data['presets'][name]
+                    storage.save(self.data)
+                    self.refresh_preset_lists()
+                    self.status(_t('Preset deleted: {name}').format(name=name))
+                self.obj('delete_preset_now').value=False
             if key=='family' or key=='corner_style':
                 c=self.get()
                 if c.family=='Squircle' and c.corner_style=='Circular Radius':
@@ -278,7 +317,8 @@ class Session:
                         else: self.obj('relative').valueOne=max(0,min(80,val))
                     self.previous_units=new
             self.visibility()
-            self.status(self.point_status(self.get()))
+            if key not in ('save_preset','preview','delete_preset_now'):
+                self.status(self.point_status(self.get()))
         except Exception as e:
             # Restore selector on failed conversion instead of changing shape.
             if args.input.id=='units':
@@ -314,14 +354,21 @@ class Session:
 
     def refresh_preview(self,args=None):
         try:
-            c=self.check()
+            c=self.get()
+            geo.validate(c)
+            if c.family=='Squircle' and c.corner_style=='Circular Radius':
+                geo.rounded_segments(c)
+            elif c.family!='Squircle' and c.units=='absolute':
+                geo.actual_depth(c)
             if not self.obj('preview').value:
                 self.status(self.point_status(c)+' '+_t('Live preview is off. Click OK to create the sketch.'))
                 return
-            if args is None:
-                self.status('Updating live preview.')
-                return
+            if self.preview_sketch:
+                try: self.preview_sketch.deleteMe()
+                except Exception: pass
+                self.preview_sketch=None
             sketch=self.component.sketches.add(self.component.xYConstructionPlane)
+            self.preview_sketch=sketch
             sketch.isComputeDeferred=True
             try:
                 if c.family=='Squircle' and c.corner_style=='Circular Radius' and c.mode=='Precision':
@@ -371,6 +418,10 @@ class Session:
             _report()
 
     def destroy(self,args):
+        if self.preview_sketch:
+            try: self.preview_sketch.deleteMe()
+            except Exception: pass
+            self.preview_sketch=None
         if self in SESSIONS: SESSIONS.remove(self)
         self.keep.clear()
 

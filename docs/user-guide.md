@@ -43,7 +43,7 @@ For **Squircle / Circular Radius**, Precision creates true circular arcs and str
 
 ## Presets
 
-The last confirmed settings are stored locally in `~/.shapelab/settings.json`. Enable **Save as Preset** and enter a name; select it from **Load Preset** the next time. Existing names are not overwritten. Editing and deleting presets in the UI are not yet available. No project data or presets are transmitted.
+The last confirmed settings are stored locally in `~/.shapelab/settings.json`. Enable **Save as Preset** and enter a name; the preset is saved when you click **OK**. Existing names are not overwritten. Select a saved preset under **Load Preset**. To remove one, choose it under **Delete Preset** and click **Delete Selected Preset**. No project data or presets are transmitted.
 
 ## Development Checks
 

@@ -14,6 +14,8 @@ DE = {
     'Closed · {label} · {count} fit points.': 'Geschlossen · {label} · {count} Stützpunkte.',
     'Circumradius {radius:.3f} mm': 'Umkreisradius {radius:.3f} mm',
     'Load Preset': 'Vorlage laden', 'Shape': 'Form', 'Output': 'Ausgabe',
+    'Delete Preset': 'Vorlage löschen', 'Delete Selected Preset': 'Ausgewählte Vorlage löschen',
+    'Preset deleted: {name}': 'Vorlage gelöscht: {name}',
     'Precision': 'Präzision', 'Sculpt': 'Skulptur',
     'Sketch Plane': 'Skizzenebene', 'Size Definition': 'Größenvorgabe',
     'Outer Size X': 'Außenmaß X', 'Outer Size Y': 'Außenmaß Y',
