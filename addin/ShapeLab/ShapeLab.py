@@ -1,4 +1,7 @@
-"""ShapeLab 0.1.0 – Autodesk Fusion Python add-in."""
+"""ShapeLab – Autodesk Fusion Python add-in."""
+import json
+import threading
+import time
 import traceback
 from math import hypot
 from pathlib import Path
@@ -7,6 +10,7 @@ import adsk.fusion as fusion
 from . import geometry as geo
 from . import persistence as storage
 from . import localization as loc
+from . import updates
 
 APP = core.Application.get()
 UI = APP.userInterface
@@ -16,6 +20,24 @@ PANEL = 'SolidCreatePanel'
 WORKSPACE = 'FusionSolidEnvironment'
 HANDLERS = []
 SESSIONS = []
+PROJECT_URL = 'https://github.com/der-pw/ShapeLab-for-Fusion'
+
+def _manifest_version():
+    try:
+        return str(json.loads((Path(__file__).parent/'ShapeLab.manifest').read_text(encoding='utf-8'))['version']).strip()
+    except Exception:
+        return ''
+
+def _build_info():
+    version=_manifest_version()
+    commit=''
+    try:
+        data=json.loads((Path(__file__).parent/'build.json').read_text(encoding='utf-8'))
+        version=str(data.get('version') or version).strip()
+        commit=str(data.get('commit') or '').strip()
+    except Exception:
+        pass
+    return version,commit
 
 def _log(message):
     try:
@@ -148,9 +170,26 @@ class Session:
             self.initial=geo.Settings()
         if not isinstance(self.data.get('presets'),dict):
             self.data['presets']={}
+        if not isinstance(self.data.get('update_check'),dict):
+            self.data['update_check']={}
+        self.local_version,self.local_commit=_build_info()
+        cache=self.data['update_check']
+        self.update_result={k:str(cache[k]) for k in ('version','commit','tag','url') if cache.get(k)}
+        self.update_ready=bool(self.update_result)
+        self.update_fresh=False
+        self.update_applied=False
+        try:
+            due=time.time()-float(cache.get('last_check',0))>=86400
+        except (TypeError,ValueError):
+            due=True
+        if due:
+            self.update_ready=False
+            threading.Thread(target=self._fetch_update,daemon=True).start()
         c=self.initial
         i=self.inputs
         _dropdown(i,'preset','Load Preset',['—']+sorted(k for k in self.data['presets'] if k!='—'),'—')
+        delete_button=i.addBoolValueInput('delete_preset_now',_t('Delete Preset…'),False,'',False)
+        delete_button.isEnabled=False
         _dropdown(i,'family','Shape',geo.FAMILIES,c.family)
         _dropdown(i,'mode','Output',['Precision','Sculpt'],c.mode)
         _dropdown(i,'plane','Sketch Plane',['XY','XZ','YZ'],c.plane)
@@ -176,11 +215,14 @@ class Session:
         i.addBoolValueInput('preview',_t('Live Preview'),True,'',True)
         i.addBoolValueInput('save_preset',_t('Save as Preset'),True,'',False)
         i.addStringValueInput('preset_name',_t('Preset Name'),'')
-        _dropdown(i,'delete_preset','Delete Preset',['—']+sorted(k for k in self.data['presets'] if k!='—'),'—')
-        i.addBoolValueInput('delete_preset_now',_t('Delete Selected Preset'),True,'',False)
         i.addTextBoxCommandInput('status','','',4,True)
+        i.addTextBoxCommandInput('version_info','',f'ShapeLab v{self.local_version}' if self.local_version else 'ShapeLab',1,True)
+        update_info=i.addTextBoxCommandInput('update_info','','',1,True)
+        update_info.isVisible=False
+        i.addTextBoxCommandInput('project_link','',f'<a href="{PROJECT_URL}">{PROJECT_URL}</a>',1,True)
         self.previous_units=c.units
         self.visibility()
+        self._apply_update_result()
         _event(cmd.inputChanged,core.InputChangedEventHandler,self.changed,self.keep)
         _event(cmd.validateInputs,core.ValidateInputsEventHandler,self.validate,self.keep)
         _event(cmd.executePreview,core.CommandEventHandler,self.preview,self.keep)
@@ -236,25 +278,58 @@ class Session:
             'sharpness':c.family=='Twisted Star','twist':c.family=='Twisted Star',
             'segments':c.mode=='Sculpt','quality':c.mode=='Precision' and not rr,
             'preset_name':self.obj('save_preset').value,
-            'delete_preset':bool(self.data['presets']),
-            'delete_preset_now':bool(self.data['presets']),
         }
         for k,v in visible.items(): self.obj(k).isVisible=v
         self.obj('rotation').isVisible=not rr
+        selected=self.obj('preset').selectedItem
+        self.obj('delete_preset_now').isEnabled=bool(selected and selected.name in self.data['presets'])
 
     def status(self,txt):
         self.obj('status').text=_t(txt)
 
     def refresh_preset_lists(self):
         names=sorted(k for k in self.data['presets'] if k!='—')
-        for key in ('preset','delete_preset'):
-            control=self.obj(key)
-            control.listItems.clear()
-            control.listItems.add('—',True,'')
-            for name in names:
-                control.listItems.add(name,False,'')
-        self.obj('delete_preset').isVisible=bool(names)
-        self.obj('delete_preset_now').isVisible=bool(names)
+        control=self.obj('preset')
+        control.listItems.clear()
+        control.listItems.add('—',True,'')
+        for name in names:
+            control.listItems.add(name,False,'')
+        self.obj('delete_preset_now').isEnabled=False
+
+    def _fetch_update(self):
+        # Background thread: network only, the result is applied on the UI thread.
+        try:
+            self.update_result=updates.fetch_latest() or {}
+        except Exception:
+            self.update_result={}
+        self.update_fresh=True
+        self.update_ready=True
+
+    def _apply_update_result(self):
+        if not self.update_ready or self.update_applied:
+            return
+        self.update_applied=True
+        try:
+            cache=dict(self.data.get('update_check') or {})
+            if self.update_fresh:
+                cache['last_check']=time.time()
+                if self.update_result:
+                    cache.update(self.update_result)
+                self.data['update_check']=cache
+                try:
+                    storage.save(self.data)
+                except Exception:
+                    pass
+            elif self.update_result:
+                cache.update(self.update_result)
+            url=str(cache.get('url') or '')
+            if url and updates.is_newer(self.local_version,self.local_commit,str(cache.get('version') or ''),str(cache.get('commit') or '')):
+                label=_t('Update available: v{version} – open release page').format(version=cache['version'])
+                info=self.obj('update_info')
+                info.text=f'<a href="{url}">{label}</a>'
+                info.isVisible=True
+        except Exception:
+            _report()
 
     def point_status(self,c):
         if c.family=='Squircle' and c.corner_style=='Circular Radius' and c.mode=='Precision':
@@ -265,6 +340,7 @@ class Session:
         if self.busy: return
         self.busy=True
         try:
+            self._apply_update_result()
             key=args.input.id
             if key=='preset':
                 name=self.obj('preset').selectedItem.name
@@ -272,7 +348,6 @@ class Session:
                     c=geo.Settings.from_dict(self.data['presets'][name])
                     geo.validate(c)
                     self.apply(c)
-                    self.obj('preset').listItems.item(0).isSelected=True
             elif key=='save_preset':
                 self.obj('preset_name').isVisible=self.obj('save_preset').value
                 if self.obj('save_preset').value:
@@ -289,13 +364,17 @@ class Session:
             elif key=='preview':
                 self.refresh_preview()
             elif key=='delete_preset_now':
-                name=self.obj('delete_preset').selectedItem.name
-                if self.obj('delete_preset_now').value and name in self.data['presets']:
-                    del self.data['presets'][name]
-                    storage.save(self.data)
-                    self.refresh_preset_lists()
-                    self.status(_t('Preset deleted: {name}').format(name=name))
                 self.obj('delete_preset_now').value=False
+                name=self.obj('preset').selectedItem.name
+                if name in self.data['presets']:
+                    answer=UI.messageBox(_t('Really delete preset "{name}"?').format(name=name),_t('Delete Preset'),core.DialogButtons.YesNoButton)
+                    if answer==core.DialogResults.Yes:
+                        del self.data['presets'][name]
+                        storage.save(self.data)
+                        self.refresh_preset_lists()
+                        self.status(_t('Preset deleted: {name}').format(name=name))
+                    else:
+                        self.status(_t('Deletion cancelled.'))
             if key=='family' or key=='corner_style':
                 c=self.get()
                 if c.family=='Squircle' and c.corner_style=='Circular Radius':

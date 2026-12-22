@@ -4,7 +4,7 @@ A modular, standalone sketch contour generator for Windows and macOS. No externa
 
 ## Installation
 
-1. Extract the ZIP. The `ShapeLab` folder must directly contain `run.py`, `ShapeLab.py`, `ShapeLab.manifest`, `geometry.py`, and `persistence.py`.
+1. Extract the ZIP. The `ShapeLab` folder must directly contain `run.py`, `ShapeLab.py`, `ShapeLab.manifest`, `geometry.py`, `persistence.py`, and `updates.py`.
 2. In Fusion, open **Utilities → Add-Ins → Scripts and Add-Ins → Add-Ins**.
 3. Click **+** and select the extracted `ShapeLab` folder containing `run.py` and `ShapeLab.manifest`.
 4. Select ShapeLab and click **Run**. Optionally enable **Run on Startup**.
@@ -43,7 +43,7 @@ For **Squircle / Circular Radius**, Precision creates true circular arcs and str
 
 ## Presets
 
-The last confirmed settings are stored locally in `~/.shapelab/settings.json`. Enable **Save as Preset** and enter a name; the preset is saved when you click **OK**. Existing names are not overwritten. Select a saved preset under **Load Preset**. To remove one, choose it under **Delete Preset** and click **Delete Selected Preset**. No project data or presets are transmitted.
+The last confirmed settings are stored locally in `~/.shapelab/settings.json`. Enable **Save as Preset** and enter a name; the preset is saved when you click **OK**. Existing names are not overwritten. Select a saved preset under **Load Preset** to load it. To remove one, select it there, click **Delete Preset…**, and confirm the prompt. At most once a day, the dialog checks GitHub for the newest ShapeLab release and shows a link in the footer if a newer build exists; nothing is downloaded or installed automatically, and failures (e.g. offline) are ignored silently. No project data or presets are transmitted.
 
 ## Development Checks
 
