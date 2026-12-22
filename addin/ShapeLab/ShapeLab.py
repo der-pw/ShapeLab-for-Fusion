@@ -172,7 +172,7 @@ class Session:
         _float(i,'twist','Lateral Curvature',-.8,.8,c.twist)
         _integer(i,'segments','Fit Points per Section',4,16,c.segments)
         _integer(i,'quality','Precision per Section',16,48,c.quality)
-        i.addBoolValueInput('preview',_t('Live Preview'),True,'',False)
+        i.addBoolValueInput('preview',_t('Live Preview'),True,'',True)
         i.addBoolValueInput('save_preset',_t('Save as Preset'),True,'',False)
         i.addStringValueInput('preset_name',_t('Preset Name'),'')
         i.addTextBoxCommandInput('status','','',4,True)
@@ -240,6 +240,11 @@ class Session:
     def status(self,txt):
         self.obj('status').text=_t(txt)
 
+    def point_status(self,c):
+        if c.family=='Squircle' and c.corner_style=='Circular Radius' and c.mode=='Precision':
+            return _t('Support points: circular arcs and straight edges; no spline fit points.')
+        return _t('Fit points: {count}.').format(count=geo.point_count(c))
+
     def changed(self,args):
         if self.busy: return
         self.busy=True
@@ -273,6 +278,7 @@ class Session:
                         else: self.obj('relative').valueOne=max(0,min(80,val))
                     self.previous_units=new
             self.visibility()
+            self.status(self.point_status(self.get()))
         except Exception as e:
             # Restore selector on failed conversion instead of changing shape.
             if args.input.id=='units':
@@ -310,7 +316,7 @@ class Session:
         try:
             c=self.check()
             if not self.obj('preview').value:
-                self.status('Live preview is off. Click OK to create the sketch.')
+                self.status(self.point_status(c)+' '+_t('Live preview is off. Click OK to create the sketch.'))
                 return
             if args is None:
                 self.status('Updating live preview.')
@@ -338,7 +344,7 @@ class Session:
                     spline.isClosed=True
             finally:
                 sketch.isComputeDeferred=False
-            self.status('Live preview updated.')
+            self.status(self.point_status(c)+' '+_t('Live preview updated.'))
         except Exception as e:
             self.status(str(e))
 
