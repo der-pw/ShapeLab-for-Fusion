@@ -17,6 +17,8 @@ class Settings:
     radius: float = 60.0
     rotation: float = 0.0
     n: int = 5
+    diagonal_ne: float = 0.0
+    diagonal_nw: float = 0.0
     units: str = 'relative'
     relative: float = 20.0
     absolute: float = 6.0
@@ -81,6 +83,13 @@ def unit_point(t, cfg, depth):
     else:
         raise ValueError('Unknown shape.')
     r=1-depth*(1-w)
+    if cfg.family == 'Wave':
+        # A smooth, one-sided radial stretch. The opposite half is unchanged.
+        # Apply before rotation and sizing so XY remains the outer-size target.
+        for value,angle in ((cfg.diagonal_ne,pi/4),(cfg.diagonal_nw,3*pi/4)):
+            if value:
+                direction=angle if value>0 else angle+pi
+                r*=1+abs(value)/100*max(0.,cos(t-direction))**4
     return r*cos(t),r*sin(t)
 
 def validate(c):
@@ -91,6 +100,7 @@ def validate(c):
     if not (0.5<=c.width<=5000 and 0.5<=c.height<=5000 and .25<=c.radius<=2500):
         raise ValueError('Outer dimensions: 0.5–5000 mm; circumradius: 0.25–2500 mm.')
     if not (3<=c.n<=16 and 2<=c.exponent<=12 and 2<=c.complexity<=8 and
+            -100<=c.diagonal_ne<=100 and -100<=c.diagonal_nw<=100 and
             0<=c.relative<=80 and 0<=c.absolute<=5000 and
             0<=c.corner_relative<=100 and 0<=c.corner_absolute<=2500 and
             1<=c.sharpness<=4 and -.8<=c.twist<=.8 and

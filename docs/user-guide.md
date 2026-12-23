@@ -28,12 +28,23 @@ ShapeLab follows Fusion's **User Language** preference. German Fusion uses the G
 
 | Shape | Parameters |
 | --- | --- |
-| Wave | Wave count, depth |
+| Wave | Wave count, depth, two diagonal asymmetry sliders |
 | Squircle | Superellipse (exponent 2 is an ellipse; higher values are more rectangular) or Circular Radius corners |
 | Pebble | Irregularity (frequencies), depth, reproducible random seed |
 | Twisted Star | Point count, depth, sharpness, lateral curvature |
 
 For **Squircle / Circular Radius**, Precision creates true circular arcs and straight edges. Relative corner radius is a percentage of half the shorter side; absolute radius is in mm. Circular Radius currently uses XY dimensions and 0° rotation. In Sculpt, the same outline is approximated by a simplified spline, so the corner radius is not exact.
+
+### Wave Asymmetry
+
+Wave has two signed integer diagonal sliders, each ranging from −100% to +100% in whole percentage steps with a neutral center at 0:
+
+- **↗ / ↙:** positive stretches toward the top right; negative toward the bottom left.
+- **↖ / ↘:** positive stretches toward the top left; negative toward the bottom right.
+
+The stretch blends smoothly into the contour and acts before rotation. Both sliders at 0 reproduce the original Wave. XY sizing still sets the final outer width and height; Radius sizing still sets the circumradius. The percentages describe the local radial stretch before sizing, not a displacement in millimeters. Depth controls the underlying waves; the stretch also changes their local depth. Saved presets include both values, and older presets start with neutral asymmetry.
+
+Slider spin steps are explicit: 0.1 for all floating-point sliders; 1 for asymmetry and other integer controls. These use Fusion's native `spinStep` property for the spin buttons; the API does not document a separate mouse-wheel step setting. Asymmetry values from older presets are rounded to whole percentages when loaded.
 
 ## Output Modes
 
@@ -47,7 +58,7 @@ The last confirmed settings are stored locally in `~/.shapelab/settings.json`. E
 
 ## Development Checks
 
-- Nine independent Python tests cover shape families, proportional scaling, switching without jumps, absolute depth, circumradius, Sculpt resolution, seed, true corner radius, invalid values, and serialization.
+- Python tests cover shape families, proportional scaling, switching without jumps, absolute depth, circumradius, Sculpt resolution, seed, true corner radius, diagonal asymmetry, invalid values, and serialization.
 - Run tests from the repository root with `python -m unittest discover -s tests -v`.
 - Fusion itself is not available in the development environment. Installation, live preview, native profile validation, extrusion, and Form Extrude have not been run inside Fusion here.
 
@@ -59,3 +70,5 @@ The last confirmed settings are stored locally in `~/.shapelab/settings.json`. E
 4. Create a Squircle with a 12 mm Circular Radius corner in Precision and measure the arc radius.
 5. Check Pebble with matching and different seeds. Test Twisted Star with positive and negative curvature. Save a preset, reopen the add-in, and load it.
 6. Cancel while live preview is active and check that no extra sketch remains.
+7. Wave: vary each diagonal slider in both directions, then combine them. Verify neutral values, rotation, XY dimensions, Radius sizing, Precision and Sculpt, preset save/load, and switching to another family.
+8. Use the mouse wheel and spin buttons on float and integer sliders. Check the fine steps above, including near 0 and at the limits.

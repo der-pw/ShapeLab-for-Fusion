@@ -1,6 +1,10 @@
 """English and German UI strings selected from Fusion's user language."""
 
 DE = {
+    'Asymmetry ↗ / ↙ (%)': 'Asymmetrie ↗ / ↙ (%)',
+    'Asymmetry ↖ / ↘ (%)': 'Asymmetrie ↖ / ↘ (%)',
+    '0: original Wave. Positive: stretch top right. Negative: stretch bottom left. Before rotation; outer dimensions are preserved.': '0: ursprüngliche Wave-Form. Positiv: nach rechts oben dehnen. Negativ: nach links unten dehnen. Vor der Drehung; Außenmaße bleiben erhalten.',
+    '0: original Wave. Positive: stretch top left. Negative: stretch bottom right. Before rotation; outer dimensions are preserved.': '0: ursprüngliche Wave-Form. Positiv: nach links oben dehnen. Negativ: nach rechts unten dehnen. Vor der Drehung; Außenmaße bleiben erhalten.',
     'Create organic and mathematical contours': 'Organische und mathematische Konturen erzeugen',
     'Could not create the sketch.': 'Skizze konnte nicht erzeugt werden.',
     'Circular-radius contour contains no segments.': 'Kreisradius-Kontur enthält keine Segmente.',

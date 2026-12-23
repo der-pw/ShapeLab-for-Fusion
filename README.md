@@ -11,7 +11,7 @@ ShapeLab turns adjustable shape parameters into a closed sketch profile in Fusio
 
 The tool includes four shape families:
 
-- **Wave** — a repeated wave profile with adjustable count and depth.
+- **Wave** — a repeated wave profile with adjustable count, depth, and two directional diagonal stretches for asymmetric outlines.
 - **Squircle** — a superellipse with adjustable squareness, or a rounded rectangle with true circular corner arcs.
 - **Pebble** — an irregular organic outline controlled by frequency, depth, and a repeatable random seed.
 - **Twisted Star** — a pointed profile with adjustable point count, sharpness, depth, and lateral curvature.

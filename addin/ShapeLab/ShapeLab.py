@@ -141,13 +141,15 @@ def _dropdown(inputs,id,name,values,value):
         item.listItems.add(label,canonical==value,'')
     return item
 
-def _float(inputs,id,name,lo,hi,value):
+def _float(inputs,id,name,lo,hi,value,step=.1):
     slider=inputs.addFloatSliderCommandInput(id,_t(name),'',lo,hi,False)
+    slider.spinStep=step
     slider.valueOne=value
     return slider
 
 def _integer(inputs,id,name,lo,hi,value):
     slider=inputs.addIntegerSliderCommandInput(id,_t(name),lo,hi,False)
+    slider.spinStep=1
     slider.valueOne=value
     return slider
 
@@ -202,6 +204,10 @@ class Session:
         _integer(i,'n','Waves / Points',3,16,c.n)
         _float(i,'relative','Depth (%)',0,80,c.relative)
         _mm(i,'absolute','Depth (mm)',c.absolute)
+        ne=_integer(i,'diagonal_ne','Asymmetry ↗ / ↙ (%)',-100,100,int(round(c.diagonal_ne)))
+        ne.tooltip=_t('0: original Wave. Positive: stretch top right. Negative: stretch bottom left. Before rotation; outer dimensions are preserved.')
+        nw=_integer(i,'diagonal_nw','Asymmetry ↖ / ↘ (%)',-100,100,int(round(c.diagonal_nw)))
+        nw.tooltip=_t('0: original Wave. Positive: stretch top left. Negative: stretch bottom right. Before rotation; outer dimensions are preserved.')
         _dropdown(i,'corner_style','Contour Type',['Superellipse','Circular Radius'],c.corner_style)
         _float(i,'exponent','Squareness',2,12,c.exponent)
         _float(i,'corner_relative','Corner Radius (%)',0,100,c.corner_relative)
@@ -258,6 +264,7 @@ class Session:
             elif k in ('width','height','radius','absolute','corner_absolute'):
                 o.value=v/10
             elif k=='seed': o.value=v
+            elif k in ('diagonal_ne','diagonal_nw'): o.valueOne=int(round(v))
             else: o.valueOne=v
         self.previous_units=c.units
         if c.family=='Squircle' and c.corner_style=='Circular Radius':
@@ -272,6 +279,7 @@ class Session:
             'width':c.sizing=='XY','height':c.sizing=='XY','radius':c.sizing=='Radius',
             'units':radial or rr,'n':c.family in ('Wave','Twisted Star'),
             'relative':radial and c.units=='relative','absolute':radial and c.units=='absolute',
+            'diagonal_ne':c.family=='Wave','diagonal_nw':c.family=='Wave',
             'corner_style':squ,'exponent':squ and not rr,
             'corner_relative':rr and c.units=='relative','corner_absolute':rr and c.units=='absolute',
             'complexity':c.family=='Pebble','seed':c.family=='Pebble',
