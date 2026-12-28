@@ -65,14 +65,49 @@ def _event(event, base, callback, keep):
 def _point(p):
     return core.Point3D.create(p[0]/10,p[1]/10,0)
 
+def _plane(component, name):
+    planes={'XY':component.xYConstructionPlane,
+            'XZ':component.xZConstructionPlane,
+            'YZ':component.yZConstructionPlane}
+    if name in planes:
+        return planes[name]
+    for i in range(component.constructionPlanes.count):
+        plane=component.constructionPlanes.item(i)
+        if plane.entityToken==name:
+            return plane
+    raise ValueError(_t('Selected construction plane is no longer available.'))
+
+def _plane_options(component):
+    options=[('XY','XY'),('XZ','XZ'),('YZ','YZ')]
+    used={label for label,_ in options}
+    for i in range(component.constructionPlanes.count):
+        plane=component.constructionPlanes.item(i)
+        label=plane.name or _t('Construction Plane')
+        if label in used:
+            base=label
+            suffix=2
+            while label in used:
+                label=f'{base} ({suffix})'
+                suffix+=1
+        used.add(label)
+        options.append((label,plane.entityToken))
+    return options
+
+def _plane_dropdown(inputs,component,value):
+    item=inputs.addDropDownCommandInput('plane',_t('Sketch Plane'),core.DropDownStyles.TextListDropDownStyle)
+    options=_plane_options(component)
+    selected=value
+    if not any(token==value for _,token in options):
+        selected='XY'
+    for label,token in options:
+        item.listItems.add(label,token==selected,token)
+    return item
+
 def _t(value):
     return loc.text(value)
 
 def _make_sketch(c, component, name):
-    plane={'XY':component.xYConstructionPlane,
-           'XZ':component.xZConstructionPlane,
-           'YZ':component.yZConstructionPlane}[c.plane]
-    sk=component.sketches.add(plane)
+    sk=component.sketches.add(_plane(component,c.plane))
     if not sk:
         raise RuntimeError(_t('Could not create the sketch.'))
     try:
@@ -194,7 +229,7 @@ class Session:
         delete_button.isEnabled=False
         _dropdown(i,'family','Shape',geo.FAMILIES,c.family)
         _dropdown(i,'mode','Output',['Precision','Sculpt'],c.mode)
-        _dropdown(i,'plane','Sketch Plane',['XY','XZ','YZ'],c.plane)
+        _plane_dropdown(i,component,c.plane)
         _dropdown(i,'sizing','Size Definition',['XY','Radius'],c.sizing)
         _mm(i,'width','Outer Size X',c.width)
         _mm(i,'height','Outer Size Y',c.height)
@@ -245,6 +280,10 @@ class Session:
         for k in geo.Settings().to_dict():
             o=self.obj(k)
             if k in dd:
+                if k=='plane':
+                    data[k]=next(token for label,token in _plane_options(self.component)
+                                 if label==o.selectedItem.name)
+                    continue
                 selected=loc.canonical(o.selectedItem.name)
                 data[k]=selected.lower() if k=='units' else selected
             elif k in mm: data[k]=o.value*10
@@ -256,9 +295,15 @@ class Session:
         for k,v in c.to_dict().items():
             o=self.obj(k)
             if k in ('family','mode','plane','sizing','units','corner_style'):
+                if k=='plane':
+                    available={token for _,token in _plane_options(self.component)}
+                    if v not in available:
+                        v='XY'
                 for j in range(o.listItems.count):
                     item=o.listItems.item(j)
-                    if loc.canonical(item.name)==v:
+                    if (next((token for label,token in _plane_options(self.component)
+                              if label==item.name),None)==v if k=='plane'
+                            else loc.canonical(item.name)==v):
                         item.isSelected=True
                         break
             elif k in ('width','height','radius','absolute','corner_absolute'):
@@ -424,6 +469,7 @@ class Session:
 
     def check(self):
         c=self.get()
+        _plane(self.component,c.plane)
         geo.validate(c)
         if c.family=='Squircle' and c.corner_style=='Circular Radius':
             geo.rounded_segments(c)
@@ -462,7 +508,7 @@ class Session:
                 try: self.preview_sketch.deleteMe()
                 except Exception: pass
                 self.preview_sketch=None
-            sketch=self.component.sketches.add(self.component.xYConstructionPlane)
+            sketch=self.component.sketches.add(_plane(self.component,c.plane))
             self.preview_sketch=sketch
             sketch.isComputeDeferred=True
             try:

@@ -20,7 +20,7 @@ ShapeLab follows Fusion's **User Language** preference. German Fusion uses the G
 - **XY** sizing sets the target outer dimensions in local sketch coordinates. **Radius** sets the maximum distance from the sketch origin (circumradius), not the corner radius.
 - Shape depth can be relative (percent) or absolute (mm). Switching units converts the current value. For Wave and Star, depth is peak-to-valley. For Pebble, it is the radial variation. In XY mode, absolute radial depth uses the smaller affine scale, so individual peaks can have different actual depths when the target dimensions are not proportional.
 - Rotation is applied before XY normalization, preserving the target outer dimensions after rotation. For Circular Radius corners, ShapeLab sets rotation to 0° because that contour type requires it.
-- **XY / XZ / YZ** selects the active component's origin plane.
+- **Sketch Plane** lists XY / XZ / YZ and the active component's existing construction planes. The selected plane is used for both live preview and the created sketch. Presets retain a construction plane by its Fusion entity token; if that plane is deleted, loading the preset selects XY.
 - Live preview displays a temporary native sketch profile. **OK** creates the final sketch; **Cancel** leaves no intended model change.
 - The finished sketch is independent of the add-in and can be edited normally in Fusion. ShapeLab parameters are not retained in the timeline.
 

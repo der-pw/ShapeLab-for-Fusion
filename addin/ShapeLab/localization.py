@@ -24,7 +24,7 @@ DE = {
     'Preset deleted: {name}': 'Vorlage gelöscht: {name}',
     'Update available: v{version}': 'Update verfügbar: v{version}',
     'Precision': 'Präzision', 'Sculpt': 'Skulptur',
-    'Sketch Plane': 'Skizzenebene', 'Size Definition': 'Größenvorgabe',
+    'Sketch Plane': 'Skizzenebene', 'Selected construction plane is no longer available.': 'Die ausgewählte Konstruktionsebene ist nicht mehr verfügbar.', 'Size Definition': 'Größenvorgabe',
     'Outer Size X': 'Außenmaß X', 'Outer Size Y': 'Außenmaß Y',
     'Circumradius': 'Umkreisradius', 'Rotation (°)': 'Drehung (°)',
     'Circumradius {radius:.3f} mm': 'Umkreisradius {radius:.3f} mm',
